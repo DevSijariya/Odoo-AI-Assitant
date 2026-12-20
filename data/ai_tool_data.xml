@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="tool_search_partners" model="ai.tool">
+        <field name="name">search_partners</field>
+        <field name="description">Search contacts (customers, vendors, companies, people) by name, email, phone, city or country.</field>
+        <field name="operation">search</field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="field_ids" eval="[(6, 0, [
+            ref('base.field_res_partner__name'),
+            ref('base.field_res_partner__email'),
+            ref('base.field_res_partner__phone'),
+            ref('base.field_res_partner__city'),
+            ref('base.field_res_partner__country_id'),
+            ref('base.field_res_partner__is_company'),
+            ref('base.field_res_partner__function'),
+        ])]"/>
+    </record>
+    <record id="tool_search_sale_orders" model="ai.tool">
+        <field name="name">search_sale_orders</field>
+        <field name="description">Search sales quotations and orders. For a request for the latest or last order, sort by date_order descending and limit to 1. Return the order reference, customer, date, status, and total.</field>
+        <field name="operation">search</field>
+        <field name="model_id" ref="sale.model_sale_order"/>
+        <field name="default_limit">1</field>
+        <field name="field_ids" eval="[(6, 0, [
+            ref('sale.field_sale_order__name'),
+            ref('sale.field_sale_order__partner_id'),
+            ref('sale.field_sale_order__date_order'),
+            ref('sale.field_sale_order__state'),
+            ref('sale.field_sale_order__amount_total'),
+            ref('sale.field_sale_order__client_order_ref'),
+        ])]"/>
+    </record>
+</odoo>

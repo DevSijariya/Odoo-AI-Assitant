@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="ai_assistant.Chat">
+        <div class="o_ai_chat">
+            <aside class="o_ai_chat_sidebar">
+                <div class="o_ai_chat_sidebar_brand">
+                    <span class="o_ai_chat_mark">AI</span>
+                    <strong>AI Assistant</strong>
+                </div>
+                <button class="btn o_ai_chat_new_button" t-on-click="clearChat" t-att-disabled="state.sending">
+                    <i class="fa fa-plus"/> New chat
+                </button>
+                <div class="o_ai_chat_history_heading">Recent chats</div>
+                <nav class="o_ai_chat_history">
+                    <button t-foreach="state.conversations" t-as="conversation" t-key="conversation.id"
+                            t-att-class="'o_ai_chat_history_item' + (state.conversationId === conversation.id ? ' active' : '')"
+                            t-on-click="() => this.openConversation(conversation.id)"
+                            t-att-disabled="state.sending" t-att-title="conversation.name">
+                        <i class="fa fa-comment-o"/>
+                        <span t-esc="conversation.name"/>
+                    </button>
+                    <div t-if="!state.loading &amp;&amp; !state.conversations.length" class="o_ai_chat_no_history">
+                        Your chats will appear here.
+                    </div>
+                </nav>
+            </aside>
+            <div class="o_ai_chat_main">
+            <header class="o_ai_chat_header">
+                <div class="o_ai_chat_identity">
+                    <span class="o_ai_chat_mark">AI</span>
+                    <div>
+                        <h1>AI Assistant</h1>
+                        <p t-if="selectedProvider">
+                            <t t-esc="selectedProvider.name"/>
+                            <span t-if="selectedProvider.model_name"> · <t t-esc="selectedProvider.model_name"/></span>
+                        </p>
+                    </div>
+                </div>
+                <div class="o_ai_chat_controls">
+                    <select class="form-select" t-att-value="state.providerId || ''" t-on-change="onProviderChange"
+                            t-att-disabled="state.loading || state.sending">
+                        <option value="" disabled="disabled">Select a model</option>
+                        <option t-foreach="state.providers" t-as="provider" t-key="provider.id" t-att-value="provider.id">
+                            <t t-esc="provider.name"/> — <t t-esc="provider.model_name || provider.provider_type"/>
+                        </option>
+                    </select>
+                </div>
+            </header>
+
+            <main class="o_ai_chat_body" t-ref="messages">
+                <div t-if="state.loading" class="o_ai_chat_empty">Loading available models…</div>
+                <div t-elif="!state.providers.length" class="o_ai_chat_empty">
+                    <h2>No model is configured</h2>
+                    <p>Ask an AI Assistant manager to configure a provider and model.</p>
+                </div>
+                <div t-elif="!state.messages.length" class="o_ai_chat_empty">
+                    <div class="o_ai_chat_sparkle">✦</div>
+                    <h2>What can I help you find?</h2>
+                    <p>Ask a question or search information available to your Odoo account.</p>
+                </div>
+                <t t-foreach="state.messages" t-as="message" t-key="message_index">
+                    <article t-att-class="'o_ai_chat_message o_ai_chat_' + message.role + (message.error ? ' o_ai_chat_error' : '')">
+                        <div class="o_ai_chat_avatar"><t t-esc="message.role === 'user' ? 'You' : 'AI'"/></div>
+                        <div class="o_ai_chat_bubble"><t t-esc="message.content"/></div>
+                    </article>
+                </t>
+                <article t-if="state.sending" class="o_ai_chat_message o_ai_chat_assistant">
+                    <div class="o_ai_chat_avatar">AI</div>
+                    <div class="o_ai_chat_bubble o_ai_chat_typing">Thinking…</div>
+                </article>
+            </main>
+
+            <footer class="o_ai_chat_composer">
+                <div class="o_ai_chat_input_wrap">
+                    <textarea class="form-control" rows="2" placeholder="Message your AI assistant…"
+                              t-att-value="state.draft" t-on-input="onInput" t-on-keydown="onKeydown"
+                              t-att-disabled="state.loading || !state.providers.length"/>
+                    <button class="btn btn-primary o_ai_chat_send" t-on-click="send" t-att-disabled="!canSend" title="Send message">
+                        <i class="fa fa-arrow-up"/>
+                    </button>
+                </div>
+                <small>
+                    Enter to send · Shift + Enter for a new line
+                    <t t-if="state.queue.length"> · <t t-esc="state.queue.length"/> message(s) queued</t>
+                </small>
+            </footer>
+            </div>
+        </div>
+    </t>
+</templates>
