@@ -1,11 +1,11 @@
 {
-    'name': 'AI Assistant',
+    'name': 'KIVI',
     'version': '18.0.1.0.0',
     'category': 'Productivity',
     'summary': 'AI assistant for Odoo with pluggable LLM providers (Claude, OpenAI, Ollama, ...)',
     'description': """
-AI Assistant (skeleton)
-=======================
+KIVI — Knowledge Integration & Virtual Intelligence
+===================================================
 Foundation for an AI assistant that automates tasks in Odoo.
 
 * Provider layer: connect Claude (Anthropic), OpenAI, Ollama or any

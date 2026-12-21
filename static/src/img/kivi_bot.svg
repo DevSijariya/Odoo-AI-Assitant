@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 240" role="img" aria-label="KIVI assistant waving">
+  <path d="M38 158C16 118 46 70 98 72c22-32 84-38 110-4 42-4 76 28 66 70 10 34-18 64-58 64H92c-42 0-62-12-54-44z" fill="#efe9fb"/>
+  <ellipse cx="150" cy="226" rx="56" ry="7" fill="#d9cef3" opacity=".7"/>
+  <!-- antenna -->
+  <line x1="150" y1="52" x2="150" y2="74" stroke="#7b4fd3" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="150" cy="45" r="9" fill="#8b5cf6"/>
+  <!-- right (hanging) arm -->
+  <line x1="186" y1="182" x2="200" y2="208" stroke="#d9cef3" stroke-width="15" stroke-linecap="round"/>
+  <line x1="186" y1="182" x2="200" y2="208" stroke="#fff" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="201" cy="212" r="9" fill="#1b1840"/>
+  <!-- body -->
+  <rect x="112" y="160" width="76" height="62" rx="28" fill="#fff" stroke="#d9cef3" stroke-width="3"/>
+  <circle cx="150" cy="190" r="9" fill="#8b5cf6" opacity=".3"/>
+  <circle cx="150" cy="190" r="4" fill="#8b5cf6"/>
+  <!-- ears -->
+  <rect x="82" y="104" width="15" height="42" rx="7.5" fill="#8b5cf6"/>
+  <rect x="203" y="104" width="15" height="42" rx="7.5" fill="#8b5cf6"/>
+  <!-- head -->
+  <rect x="94" y="72" width="112" height="88" rx="36" fill="#fff" stroke="#d9cef3" stroke-width="3"/>
+  <rect x="107" y="87" width="86" height="56" rx="26" fill="#1b1840"/>
+  <path d="M126 113q9-13 18 0M156 113q9-13 18 0" fill="none" stroke="#7dd3fc" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M138 126q12 11 24 0" fill="none" stroke="#7dd3fc" stroke-width="4.5" stroke-linecap="round"/>
+  <!-- waving arm -->
+  <line x1="116" y1="180" x2="84" y2="142" stroke="#d9cef3" stroke-width="15" stroke-linecap="round"/>
+  <line x1="116" y1="180" x2="84" y2="142" stroke="#fff" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="79" cy="135" r="11" fill="#1b1840"/>
+  <path d="M64 120l-6-8M72 114l-3-10M82 112l1-9" stroke="#8b5cf6" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+</svg>

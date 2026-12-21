@@ -5,3 +5,4 @@ access_ai_tool_user,ai.tool user,model_ai_tool,group_ai_user,1,0,0,0
 access_ai_tool_manager,ai.tool manager,model_ai_tool,group_ai_manager,1,1,1,1
 access_ai_chat_conversation_user,ai.chat.conversation user,model_ai_chat_conversation,group_ai_user,1,1,1,1
 access_ai_chat_message_user,ai.chat.message user,model_ai_chat_message,group_ai_user,1,1,1,1
+access_ai_saved_prompt_user,ai.saved.prompt user,model_ai_saved_prompt,group_ai_user,1,1,1,1

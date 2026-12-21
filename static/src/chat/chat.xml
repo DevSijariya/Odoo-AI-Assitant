@@ -1,89 +1,221 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
     <t t-name="ai_assistant.Chat">
-        <div class="o_ai_chat">
-            <aside class="o_ai_chat_sidebar">
-                <div class="o_ai_chat_sidebar_brand">
-                    <span class="o_ai_chat_mark">AI</span>
-                    <strong>AI Assistant</strong>
+        <div t-att-class="'o_kivi' + (state.fullscreen ? ' o_kivi--full' : '')">
+
+            <!-- left navigation -->
+            <aside class="o_kivi_nav">
+                <div class="o_kivi_brand">
+                    <img class="o_kivi_logo" src="/ai_assistant/static/src/img/logo2.png" alt="Kivi logo"/>
+                    <span class="o_kivi_brand_name">KIVI</span>
                 </div>
-                <button class="btn o_ai_chat_new_button" t-on-click="clearChat" t-att-disabled="state.sending">
-                    <i class="fa fa-plus"/> New chat
-                </button>
-                <div class="o_ai_chat_history_heading">Recent chats</div>
-                <nav class="o_ai_chat_history">
-                    <button t-foreach="state.conversations" t-as="conversation" t-key="conversation.id"
-                            t-att-class="'o_ai_chat_history_item' + (state.conversationId === conversation.id ? ' active' : '')"
-                            t-on-click="() => this.openConversation(conversation.id)"
-                            t-att-disabled="state.sending" t-att-title="conversation.name">
-                        <i class="fa fa-comment-o"/>
-                        <span t-esc="conversation.name"/>
+                <nav class="o_kivi_menu" aria-label="AI Assistant">
+                    <button class="o_kivi_menu_item" t-on-click="goToApps">
+                        <i class="fa fa-th-large"/><span>Odoo Apps</span>
                     </button>
-                    <div t-if="!state.loading &amp;&amp; !state.conversations.length" class="o_ai_chat_no_history">
-                        Your chats will appear here.
-                    </div>
+                    <button t-att-class="'o_kivi_menu_item' + (state.view === 'chat' ? ' active' : '')"
+                            t-on-click="() => this.setView('chat')">
+                        <i class="fa fa-commenting-o"/><span>AI Assistant</span>
+                    </button>
+                    <button t-if="state.isManager" class="o_kivi_menu_item" t-on-click="openTools">
+                        <i class="fa fa-wrench"/><span>Tools</span>
+                    </button>
+                    <button t-att-class="'o_kivi_menu_item' + (state.view === 'prompts' ? ' active' : '')"
+                            t-on-click="() => this.setView('prompts')">
+                        <i class="fa fa-bookmark-o"/><span>Saved Prompts</span>
+                    </button>
+                    <button t-if="state.isManager" class="o_kivi_menu_item" t-on-click="openSettings">
+                        <i class="fa fa-cog"/><span>Settings</span>
+                    </button>
                 </nav>
-            </aside>
-            <div class="o_ai_chat_main">
-            <header class="o_ai_chat_header">
-                <div class="o_ai_chat_identity">
-                    <span class="o_ai_chat_mark">AI</span>
-                    <div>
-                        <h1>AI Assistant</h1>
-                        <p t-if="selectedProvider">
-                            <t t-esc="selectedProvider.name"/>
-                            <span t-if="selectedProvider.model_name"> · <t t-esc="selectedProvider.model_name"/></span>
-                        </p>
+                <div class="o_kivi_recent">
+                    <div class="o_kivi_recent_head">
+                        <span>Recent chats</span>
+                        <button t-on-click="newChat" title="New chat" aria-label="New chat"><i class="fa fa-plus"/></button>
+                    </div>
+                    <div class="o_kivi_recent_list">
+                        <div t-foreach="state.conversations" t-as="conversation" t-key="conversation.id" class="o_kivi_recent_entry">
+                            <button class="o_kivi_recent_item" t-on-click="() => this.openFromHistory(conversation.id)"
+                                    t-att-disabled="state.sending" t-att-title="conversation.name">
+                                <i t-if="conversation.pinned" class="fa fa-thumb-tack o_kivi_pin_mark"/>
+                                <i t-else="" class="fa fa-comment-o"/><span t-esc="conversation.name"/>
+                            </button>
+                            <button class="o_kivi_recent_more" t-on-click="(event) => this.toggleChatMenu(conversation.id, event)"
+                                    t-att-aria-expanded="state.chatMenuId === conversation.id" title="Chat options" aria-label="Chat options">
+                                <i class="fa fa-ellipsis-h"/>
+                            </button>
+                            <div t-if="state.chatMenuId === conversation.id"
+                                 t-att-class="'o_kivi_chat_menu is-' + state.chatMenuDirection">
+                                <button t-on-click="() => this.toggleChatPin(conversation.id)">
+                                    <i class="fa fa-thumb-tack"/>
+                                    <t t-esc="conversation.pinned ? 'Unpin chat' : 'Pin chat'"/>
+                                </button>
+                                <button class="is-danger" t-on-click="() => this.deleteChat(conversation.id)">
+                                    <i class="fa fa-trash-o"/> Delete chat
+                                </button>
+                            </div>
+                        </div>
+                        <span t-if="!state.conversations.length" class="o_kivi_recent_empty">No chats yet</span>
                     </div>
                 </div>
-                <div class="o_ai_chat_controls">
-                    <select class="form-select" t-att-value="state.providerId || ''" t-on-change="onProviderChange"
-                            t-att-disabled="state.loading || state.sending">
-                        <option value="" disabled="disabled">Select a model</option>
-                        <option t-foreach="state.providers" t-as="provider" t-key="provider.id" t-att-value="provider.id">
-                            <t t-esc="provider.name"/> — <t t-esc="provider.model_name || provider.provider_type"/>
-                        </option>
-                    </select>
+                <div class="o_kivi_user">
+                    <span class="o_kivi_user_avatar" t-esc="userInitial"/>
+                    <span class="o_kivi_user_name" t-esc="user.name"/>
                 </div>
-            </header>
+            </aside>
 
-            <main class="o_ai_chat_body" t-ref="messages">
-                <div t-if="state.loading" class="o_ai_chat_empty">Loading available models…</div>
-                <div t-elif="!state.providers.length" class="o_ai_chat_empty">
-                    <h2>No model is configured</h2>
-                    <p>Ask an AI Assistant manager to configure a provider and model.</p>
-                </div>
-                <div t-elif="!state.messages.length" class="o_ai_chat_empty">
-                    <div class="o_ai_chat_sparkle">✦</div>
-                    <h2>What can I help you find?</h2>
-                    <p>Ask a question or search information available to your Odoo account.</p>
-                </div>
-                <t t-foreach="state.messages" t-as="message" t-key="message_index">
-                    <article t-att-class="'o_ai_chat_message o_ai_chat_' + message.role + (message.error ? ' o_ai_chat_error' : '')">
-                        <div class="o_ai_chat_avatar"><t t-esc="message.role === 'user' ? 'You' : 'AI'"/></div>
-                        <div class="o_ai_chat_bubble"><t t-esc="message.content"/></div>
-                    </article>
-                </t>
-                <article t-if="state.sending" class="o_ai_chat_message o_ai_chat_assistant">
-                    <div class="o_ai_chat_avatar">AI</div>
-                    <div class="o_ai_chat_bubble o_ai_chat_typing">Thinking…</div>
-                </article>
-            </main>
+            <!-- main column -->
+            <div class="o_kivi_main">
+                <div class="o_kivi_stage">
 
-            <footer class="o_ai_chat_composer">
-                <div class="o_ai_chat_input_wrap">
-                    <textarea class="form-control" rows="2" placeholder="Message your AI assistant…"
-                              t-att-value="state.draft" t-on-input="onInput" t-on-keydown="onKeydown"
-                              t-att-disabled="state.loading || !state.providers.length"/>
-                    <button class="btn btn-primary o_ai_chat_send" t-on-click="send" t-att-disabled="!canSend" title="Send message">
-                        <i class="fa fa-arrow-up"/>
-                    </button>
+                    <!-- chat -->
+                    <section t-if="state.view === 'chat'" class="o_kivi_chat">
+                        <div class="o_kivi_scroll" t-ref="messages">
+                            <div t-if="state.loading" class="o_kivi_note">Loading…</div>
+                            <div t-elif="!state.providers.length" class="o_kivi_note">
+                                <strong>No model is configured</strong>
+                                <span>Ask an administrator to add a provider and model for KIVI.</span>
+                            </div>
+
+                            <t t-elif="!state.messages.length">
+                                <div class="o_kivi_hero">
+                                    <div class="o_kivi_hero_art">
+                                        <img src="/ai_assistant/static/src/img/kivi_welcome_v2.png" alt="Kivi mascot holding the assistant star beside a “Hi, I’m Kivi” greeting"/>
+                                        <span class="o_kivi_hello">Hello!</span>
+                                    </div>
+                                    <h2>Your Odoo assistant</h2>
+                                    <p>Ask about your Odoo data, get insights, and complete everyday tasks with AI.</p>
+                                </div>
+                                <div class="o_kivi_suggestions">
+                                    <button t-foreach="suggestions" t-as="card" t-key="card_index"
+                                            t-att-class="'o_kivi_suggestion tone-' + card.tone"
+                                            t-on-click="() => this.useText(card.text)">
+                                        <span class="o_kivi_tile"><i t-att-class="'fa ' + card.icon"/></span>
+                                        <span class="o_kivi_suggestion_title" t-esc="card.title"/>
+                                    </button>
+                                </div>
+                                <div class="o_kivi_row o_kivi_row--assistant">
+                                    <img class="o_kivi_avatar" src="/ai_assistant/static/src/img/logo.png" alt="Kivi"/>
+                                    <div class="o_kivi_row_body">
+                                        <div class="o_kivi_bubble">I'm here to help! You can ask me anything about your Odoo system, perform actions, or get insights from your data.</div>
+                                        <time class="o_kivi_time" t-esc="nowLabel"/>
+                                    </div>
+                                </div>
+                            </t>
+
+                            <t t-else="">
+                                <div t-foreach="state.messages" t-as="message" t-key="message_index"
+                                     t-att-class="'o_kivi_row o_kivi_row--' + message.role">
+                                    <img t-if="message.role === 'assistant'" class="o_kivi_avatar" src="/ai_assistant/static/src/img/logo.png" alt="Kivi"/>
+                                    <div class="o_kivi_row_body">
+                                        <div t-att-class="'o_kivi_bubble' + (message.error ? ' is-error' : '') + (message.typing ? ' is-typing' : '') + (message.status ? ' is-status' : '')">
+                                            <t t-out="formatContent(message.content)"/><span t-if="message.status" class="o_kivi_dots" aria-hidden="true"/>
+                                        </div>
+                                        <time t-if="message.time" class="o_kivi_time" t-esc="message.time"/>
+                                        <details t-if="message.timings and message.timings.length" class="o_kivi_details">
+                                            <summary>Response details</summary>
+                                            <div t-foreach="message.timings" t-as="timing" t-key="timing_index">
+                                                <span t-esc="timing.label"/>
+                                                <span><t t-esc="timing.duration_ms"/> ms</span>
+                                            </div>
+                                        </details>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+
+                        <footer class="o_kivi_composer">
+                            <label class="o_kivi_model_pill o_kivi_composer_model">
+                                <i class="fa fa-microchip"/>
+                                <select t-att-value="state.providerId || ''" t-on-change="onProviderChange"
+                                        t-att-disabled="state.loading || state.sending" aria-label="Model">
+                                    <option value="" disabled="disabled">Select a model</option>
+                                    <option t-foreach="state.providers" t-as="provider" t-key="provider.id" t-att-value="provider.id">
+                                        <t t-esc="provider.model_name || provider.name"/>
+                                    </option>
+                                </select>
+                            </label>
+                            <div class="o_kivi_input">
+                                <textarea t-ref="composer" rows="1" placeholder="Type your message or ask a task…"
+                                          t-att-value="state.draft" t-on-input="onInput" t-on-keydown="onKeydown"
+                                          t-att-disabled="state.loading || !state.providers.length"
+                                          aria-label="Message"/>
+                                <button t-att-class="'o_kivi_chip_button' + (state.thinking ? ' is-on' : '')"
+                                        t-on-click="() => this.state.thinking = !this.state.thinking"
+                                        t-att-aria-pressed="state.thinking"
+                                        title="Let the model reason before answering (slower)">
+                                    <i class="fa fa-lightbulb-o"/> Thinking
+                                </button>
+                                <button class="o_kivi_icon_button" t-on-click="saveDraft" t-att-disabled="!state.draft.trim()"
+                                        title="Save this message as a prompt" aria-label="Save as prompt">
+                                    <i class="fa fa-bookmark-o"/>
+                                </button>
+                                <button class="o_kivi_send" t-on-click="send" t-att-disabled="!canSend"
+                                        title="Send" aria-label="Send">
+                                    <i class="fa fa-paper-plane"/>
+                                </button>
+                            </div>
+                            <div class="o_kivi_context">
+                                <span class="o_kivi_context_label"><i class="fa fa-plus"/> Add Context:</span>
+                                <button t-foreach="contextChips" t-as="chip" t-key="chip.key"
+                                        t-att-class="'o_kivi_chip_button' + (state.context[chip.key] ? ' is-on' : '')"
+                                        t-att-aria-pressed="state.context[chip.key]"
+                                        t-on-click="() => this.toggleContext(chip.key)">
+                                    <i t-att-class="'fa ' + (state.context[chip.key] ? 'fa-check' : 'fa-circle-o')"/> <t t-esc="chip.label"/>
+                                </button>
+                                <span class="o_kivi_hint">
+                                    Enter to send · Shift + Enter for a new line
+                                    <t t-if="state.queue.length"> · <t t-esc="state.queue.length"/> queued</t>
+                                </span>
+                            </div>
+                        </footer>
+                    </section>
+
+                    <!-- right rail -->
+                    <aside t-if="state.view === 'chat'" class="o_kivi_rail">
+                        <div class="o_kivi_rail_head">
+                            <h3>Available Actions</h3>
+                            <button t-if="state.tools.length > 5" class="o_kivi_link" t-on-click="() => this.state.showAllTools = !this.state.showAllTools">
+                                <t t-esc="state.showAllTools ? 'Show less' : 'See all'"/>
+                            </button>
+                        </div>
+                        <div t-if="!state.tools.length" class="o_kivi_rail_empty">
+                            No actions yet. Managers can add them under Configuration → AI Tools.
+                        </div>
+                        <button t-foreach="visibleTools" t-as="tool" t-key="tool.id" class="o_kivi_action"
+                                t-on-click="() => this.useText(starterFor(tool).text)">
+                            <span t-att-class="'o_kivi_tile tone-' + opMeta(tool.operation).tone">
+                                <i t-att-class="'fa ' + opMeta(tool.operation).icon"/>
+                            </span>
+                            <span class="o_kivi_action_text">
+                                <strong t-esc="humanize(tool.name)"/>
+                                <small><t t-esc="opMeta(tool.operation).label"/> · <t t-esc="tool.model_label"/></small>
+                            </span>
+                            <i class="fa fa-angle-right"/>
+                        </button>
+                    </aside>
+
+                    <!-- saved prompts -->
+                    <section t-if="state.view === 'prompts'" class="o_kivi_page">
+                        <div class="o_kivi_page_head"><h2>Saved Prompts</h2></div>
+                        <div class="o_kivi_prompt_form">
+                            <input type="text" placeholder="Title" t-model="state.newPromptName" maxlength="80" aria-label="Prompt title"/>
+                            <textarea rows="2" placeholder="Prompt text" t-model="state.newPromptText" aria-label="Prompt text"/>
+                            <button class="o_kivi_primary" t-on-click="addPrompt"
+                                    t-att-disabled="!state.newPromptText.trim()">Save prompt</button>
+                        </div>
+                        <div t-if="!state.prompts.length" class="o_kivi_note">Prompts you save will appear here.</div>
+                        <div t-foreach="state.prompts" t-as="saved" t-key="saved.id" class="o_kivi_prompt_card">
+                            <div class="o_kivi_prompt_text">
+                                <strong t-esc="saved.name"/>
+                                <span t-esc="saved.prompt"/>
+                            </div>
+                            <button class="o_kivi_primary" t-on-click="() => this.usePrompt(saved)">Use</button>
+                            <button class="o_kivi_icon_button" t-on-click="() => this.deletePrompt(saved.id)"
+                                    title="Delete prompt" aria-label="Delete prompt"><i class="fa fa-trash-o"/></button>
+                        </div>
+                    </section>
                 </div>
-                <small>
-                    Enter to send · Shift + Enter for a new line
-                    <t t-if="state.queue.length"> · <t t-esc="state.queue.length"/> message(s) queued</t>
-                </small>
-            </footer>
             </div>
         </div>
     </t>

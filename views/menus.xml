@@ -13,6 +13,6 @@
               sequence="90" groups="group_ai_manager"/>
     <menuitem id="menu_ai_providers" name="Providers" parent="menu_ai_config"
               action="action_ai_provider" sequence="10"/>
-    <menuitem id="menu_ai_tools" name="Search Tools" parent="menu_ai_config"
+    <menuitem id="menu_ai_tools" name="AI Tools" parent="menu_ai_config"
               action="action_ai_tool" sequence="20"/>
 </odoo>

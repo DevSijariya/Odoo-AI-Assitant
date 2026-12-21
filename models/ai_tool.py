@@ -10,13 +10,13 @@ HARD_LIMIT = 50
 
 
 class AITool(models.Model):
-    """One record = one *search* function the LLM may call on one Odoo model.
+    """One configured function the LLM may call on an Odoo model.
 
     Only the selected fields can be filtered on or returned. Searches run as the
     current user (no sudo), so access rights and record rules still apply.
     """
     _name = 'ai.tool'
-    _description = 'AI Search Tool'
+    _description = 'AI Tool'
     _order = 'name'
 
     name = fields.Char(string='Tool Name', required=True,
@@ -24,12 +24,15 @@ class AITool(models.Model):
                             '(letters, digits, underscore).')
     description = fields.Text(required=True, help='Tells the LLM when to use this tool.')
     active = fields.Boolean(default=True)
-    operation = fields.Selection([('search', 'Search records')], default='search', required=True)
+    operation = fields.Selection([
+        ('search', 'Search records'), ('create', 'Create a record'),
+        ('update', 'Update a record'),
+    ], default='search', required=True)
     model_id = fields.Many2one('ir.model', string='Odoo Model', required=True, ondelete='cascade')
     field_ids = fields.Many2many(
         'ir.model.fields', string='Allowed Fields',
         domain="[('model_id', '=', model_id), ('store', '=', True)]",
-        help='Fields the LLM may filter on and read.')
+        help='Fields used by Search tools. Create and Update tools use any writable model field.')
     default_limit = fields.Integer(default=10)
 
     _sql_constraints = [('name_uniq', 'unique(name)', 'Tool name must be unique.')]
@@ -43,7 +46,7 @@ class AITool(models.Model):
     @api.constrains('field_ids', 'model_id')
     def _check_fields(self):
         for rec in self:
-            if not rec.field_ids:
+            if rec.operation == 'search' and not rec.field_ids:
                 raise ValidationError(_('Select at least one allowed field.'))
             if any(f.model_id != rec.model_id for f in rec.field_ids):
                 raise ValidationError(_('All fields must belong to the selected model.'))
@@ -55,34 +58,66 @@ class AITool(models.Model):
         self.ensure_one()
         rec = self.sudo()
         names = ', '.join(rec.field_ids.mapped('name'))
+        parameters = {
+            'type': 'object',
+            'properties': {
+                'conditions': {
+                    'type': 'array',
+                    'description': (
+                        f'Filters, combined with AND. Allowed fields: {names}. '
+                        f'Allowed operators: {", ".join(ALLOWED_OPERATORS)}. '
+                        'Use ilike for partial text matches. Omit to list records.'),
+                    'items': {
+                        'type': 'object',
+                        'properties': {
+                            'field': {'type': 'string'},
+                            'operator': {'type': 'string'},
+                            'value': {'description': 'string, number, boolean or list (for in)'},
+                        },
+                        'required': ['field', 'operator', 'value'],
+                    },
+                },
+                'limit': {'type': 'integer',
+                          'description': f'Max records (default {rec.default_limit}, max {HARD_LIMIT}).'},
+                'order': {'type': 'string',
+                          'description': 'Optional, e.g. "name asc". Must use an allowed field.'},
+            },
+        }
+        if rec.operation == 'create':
+            parameters = {
+                'type': 'object',
+                'properties': {
+                    'values': {
+                        'type': 'object',
+                        'description': (
+                            f'Values for a new {rec.model_id.name}. Use any writable field '
+                            'supported by this Odoo model.'),
+                        'additionalProperties': True,
+                        'minProperties': 1,
+                    },
+                },
+                'required': ['values'],
+            }
+        elif rec.operation == 'update':
+            parameters = {
+                'type': 'object',
+                'properties': {
+                    'record_id': {'type': 'integer', 'description': 'ID of the record to update.'},
+                    'values': {
+                        'type': 'object',
+                        'description': (
+                            f'Values to set on this {rec.model_id.name}. Use any writable '
+                            'field supported by this Odoo model.'),
+                        'additionalProperties': True,
+                        'minProperties': 1,
+                    },
+                },
+                'required': ['record_id', 'values'],
+            }
         return {
             'name': rec.name,
             'description': rec.description,
-            'parameters': {
-                'type': 'object',
-                'properties': {
-                    'conditions': {
-                        'type': 'array',
-                        'description': (
-                            f'Filters, combined with AND. Allowed fields: {names}. '
-                            f'Allowed operators: {", ".join(ALLOWED_OPERATORS)}. '
-                            'Use ilike for partial text matches. Omit to list records.'),
-                        'items': {
-                            'type': 'object',
-                            'properties': {
-                                'field': {'type': 'string'},
-                                'operator': {'type': 'string'},
-                                'value': {'description': 'string, number, boolean or list (for in)'},
-                            },
-                            'required': ['field', 'operator', 'value'],
-                        },
-                    },
-                    'limit': {'type': 'integer',
-                              'description': f'Max records (default {rec.default_limit}, max {HARD_LIMIT}).'},
-                    'order': {'type': 'string',
-                              'description': 'Optional, e.g. "name asc". Must use an allowed field.'},
-                },
-            },
+            'parameters': parameters,
         }
 
     # ------------------------------------------------------------------
@@ -94,7 +129,12 @@ class AITool(models.Model):
         self.ensure_one()
         try:
             with self.env.cr.savepoint():
-                result = self._run_search(arguments or {})
+                if self.operation == 'create':
+                    result = self._run_create(arguments or {})
+                elif self.operation == 'update':
+                    result = self._run_update(arguments or {})
+                else:
+                    result = self._run_search(arguments or {})
         except Exception as e:  # noqa: BLE001 - report any failure back to the LLM
             result = {'error': str(e)}
         return json.dumps(result, default=str, ensure_ascii=False)
@@ -128,3 +168,41 @@ class AITool(models.Model):
 
         records = Model.search_read(domain, fields=sorted(allowed), limit=limit, order=order)
         return {'count': len(records), 'records': records}
+
+    def _run_update(self, args):
+        rec = self.sudo()  # configuration metadata only
+        record_id = args.get('record_id')
+        values = args.get('values')
+        if isinstance(record_id, bool) or not isinstance(record_id, int) or record_id <= 0:
+            raise ValueError('record_id must be a positive integer.')
+        if not isinstance(values, dict) or not values:
+            raise ValueError('values must be a non-empty object.')
+
+        Model = self.env[rec.model_id.model]
+        for name in values:
+            field = Model._fields.get(name)
+            if (not field or name == 'id' or not field.store or field.readonly
+                    or field.compute and not field.inverse):
+                raise ValueError(f'Field "{name}" is not writable.')
+        record = Model.browse(record_id).exists()
+        if not record:
+            raise ValueError(f'Record {record_id} was not found.')
+        record.write(values)
+        return {'updated': True, 'id': record.id, 'model': rec.model_id.model,
+                'values': record.read(list(values))[0]}
+
+    def _run_create(self, args):
+        rec = self.sudo()  # configuration metadata only
+        values = args.get('values')
+        if not isinstance(values, dict) or not values:
+            raise ValueError('values must be a non-empty object.')
+
+        Model = self.env[rec.model_id.model]
+        for name in values:
+            field = Model._fields.get(name)
+            if (not field or name == 'id' or not field.store or field.readonly
+                    or field.compute and not field.inverse):
+                raise ValueError(f'Field "{name}" is not writable.')
+        record = Model.create(values)
+        return {'created': True, 'id': record.id, 'model': rec.model_id.model,
+                'values': record.read(list(values))[0]}

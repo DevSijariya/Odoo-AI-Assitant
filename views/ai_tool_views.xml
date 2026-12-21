@@ -35,7 +35,7 @@
                     </group>
                     <group string="Allowed Fields">
                         <field name="field_ids" nolabel="1" widget="many2many_tags"
-                               options="{'no_create': True}"/>
+                               options="{'no_create': True}" invisible="operation != 'search'"/>
                     </group>
                 </sheet>
             </form>
@@ -43,7 +43,7 @@
     </record>
 
     <record id="action_ai_tool" model="ir.actions.act_window">
-        <field name="name">Search Tools</field>
+        <field name="name">AI Tools</field>
         <field name="res_model">ai.tool</field>
         <field name="view_mode">list,form</field>
     </record>

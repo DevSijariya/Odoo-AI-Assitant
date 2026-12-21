@@ -33,7 +33,8 @@ class OllamaAdapter(BaseLLMAdapter):
                 out.append({'role': m['role'], 'content': m.get('content') or ''})
         return out
 
-    def chat(self, messages, model, tools=None, temperature=None, max_tokens=None, **kwargs):
+    def chat(self, messages, model, tools=None, temperature=None, max_tokens=None,
+             thinking=None, **kwargs):
         options = {}
         if temperature is not None:
             options['temperature'] = temperature
@@ -41,6 +42,8 @@ class OllamaAdapter(BaseLLMAdapter):
             options['num_predict'] = max_tokens
         payload = {'model': model, 'messages': self._convert_messages(messages),
                    'stream': False, 'options': options}
+        if thinking is not None:
+            payload['think'] = bool(thinking)
         if tools:
             payload['tools'] = [{'type': 'function', 'function': {
                 'name': t['name'], 'description': t.get('description', ''),

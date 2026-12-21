@@ -4,13 +4,14 @@ from odoo import api, fields, models
 class AIChatConversation(models.Model):
     _name = 'ai.chat.conversation'
     _description = 'AI Chat Conversation'
-    _order = 'write_date desc, id desc'
+    _order = 'pinned desc, write_date desc, id desc'
 
     name = fields.Char(required=True, default='New chat')
     user_id = fields.Many2one(
         'res.users', required=True, default=lambda self: self.env.user, index=True,
         ondelete='cascade')
     provider_id = fields.Many2one('ai.provider', ondelete='set null')
+    pinned = fields.Boolean(default=False, index=True)
     message_ids = fields.One2many('ai.chat.message', 'conversation_id')
 
 
