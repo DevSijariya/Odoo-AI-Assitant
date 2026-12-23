@@ -30,4 +30,59 @@
             ref('sale.field_sale_order__client_order_ref'),
         ])]"/>
     </record>
+    <record id="tool_search_products" model="ai.tool">
+        <field name="name">search_products</field>
+        <field name="description">Search products by name or internal reference. Returns product IDs for order lines.</field>
+        <field name="operation">search</field>
+        <field name="model_id" ref="product.model_product_product"/>
+        <field name="field_ids" eval="[(6, 0, [ref('product.field_product_product__default_code'), ref('product.field_product_product__product_tmpl_id'), ref('product.field_product_product__active')])]"/>
+    </record>
+    <record id="tool_total_sales" model="ai.tool">
+        <field name="name">total_sales</field>
+        <field name="description">Totals and counts of sales orders, e.g. sales by customer or month. Confirmed sales have state sale. Group by currency_id when summing amounts.</field>
+        <field name="operation">aggregate</field>
+        <field name="model_id" ref="sale.model_sale_order"/>
+        <field name="field_ids" eval="[(6, 0, [ref('sale.field_sale_order__partner_id'), ref('sale.field_sale_order__date_order'), ref('sale.field_sale_order__state'), ref('sale.field_sale_order__amount_total'), ref('sale.field_sale_order__user_id'), ref('sale.field_sale_order__currency_id')])]"/>
+    </record>
+    <record id="tool_create_partner" model="ai.tool">
+        <field name="name">create_contact</field>
+        <field name="description">Create a new contact.</field>
+        <field name="operation">create</field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="field_ids" eval="[(6, 0, [ref('base.field_res_partner__name'), ref('base.field_res_partner__email'), ref('base.field_res_partner__phone'), ref('base.field_res_partner__city'), ref('base.field_res_partner__country_id'), ref('base.field_res_partner__is_company')])]"/>
+    </record>
+    <record id="tool_update_partner" model="ai.tool">
+        <field name="name">update_contact</field>
+        <field name="description">Update an existing contact.</field>
+        <field name="operation">update</field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="field_ids" eval="[(6, 0, [ref('base.field_res_partner__name'), ref('base.field_res_partner__email'), ref('base.field_res_partner__phone'), ref('base.field_res_partner__city'), ref('base.field_res_partner__country_id'), ref('base.field_res_partner__is_company')])]"/>
+    </record>
+    <record id="tool_delete_partner" model="ai.tool">
+        <field name="name">delete_contact</field>
+        <field name="description">Delete one contact.</field>
+        <field name="operation">delete</field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="active" eval="False"/>
+    </record>
+    <record id="tool_create_quotation" model="ai.tool">
+        <field name="name">create_quotation</field>
+        <field name="description">Create a sales quotation with product lines.</field>
+        <field name="operation">create</field>
+        <field name="model_id" ref="sale.model_sale_order"/>
+        <field name="field_ids" eval="[(6, 0, [ref('sale.field_sale_order__partner_id'), ref('sale.field_sale_order__client_order_ref'), ref('sale.field_sale_order__order_line')])]"/>
+    </record>
+    <record id="tool_confirm_sale" model="ai.tool">
+        <field name="name">confirm_sale_order</field>
+        <field name="description">Confirm a quotation into a sales order.</field>
+        <field name="operation">action</field>
+        <field name="model_id" ref="sale.model_sale_order"/>
+        <field name="method_name">action_confirm</field>
+    </record>
+    <record id="tool_partner_activity" model="ai.tool">
+        <field name="name">schedule_contact_activity</field>
+        <field name="description">Schedule a to-do on a contact.</field>
+        <field name="operation">activity</field>
+        <field name="model_id" ref="base.model_res_partner"/>
+    </record>
 </odoo>

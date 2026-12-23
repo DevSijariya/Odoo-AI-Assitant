@@ -316,3 +316,22 @@ body.o_kivi_active .o_kivi { height: 100vh; }
 @media (prefers-reduced-motion: reduce) {
     .o_kivi_status_dot, .o_kivi_dots::after, .o_kivi_bubble.is-typing::after { animation: none; }
 }
+
+.o_kivi_records {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+}
+.o_kivi_confirm {
+    margin: 8px 0 8px 48px;
+    padding: 12px 16px;
+    border: 1px solid #c9b8f0;
+    border-radius: 10px;
+    background: #fff;
+    color: #222;
+
+    &.is-danger { border-color: #dc3545; }
+}
+.o_kivi_confirm_text { white-space: pre-wrap; margin-bottom: 10px; }
+.o_kivi_confirm_buttons { display: flex; gap: 8px; }

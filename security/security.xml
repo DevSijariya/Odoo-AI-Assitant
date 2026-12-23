@@ -35,4 +35,16 @@
         <field name="domain_force">[('user_id', '=', user.id)]</field>
         <field name="groups" eval="[(4, ref('group_ai_user'))]"/>
     </record>
+    <record id="rule_ai_action_log_own" model="ir.rule">
+        <field name="name">AI actions: own</field>
+        <field name="model_id" ref="model_ai_action_log"/>
+        <field name="domain_force">[('user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_ai_user'))]"/>
+    </record>
+    <record id="rule_ai_action_log_manager" model="ir.rule">
+        <field name="name">AI actions: managers see their companies</field>
+        <field name="model_id" ref="model_ai_action_log"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        <field name="groups" eval="[(4, ref('group_ai_manager'))]"/>
+    </record>
 </odoo>

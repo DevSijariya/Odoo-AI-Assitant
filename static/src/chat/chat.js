@@ -8,6 +8,10 @@ import { useService } from "@web/core/utils/hooks";
 // Look of each tool operation (icon, colour tone, label)
 const OPERATIONS = {
     search: { icon: "fa-search", tone: "green", label: "Search" },
+    aggregate: { icon: "fa-bar-chart", tone: "blue", label: "Totals" },
+    delete: { icon: "fa-trash", tone: "amber", label: "Delete" },
+    action: { icon: "fa-play", tone: "violet", label: "Action" },
+    activity: { icon: "fa-clock-o", tone: "green", label: "Activity" },
     create: { icon: "fa-bolt", tone: "violet", label: "Create" },
     update: { icon: "fa-pencil", tone: "amber", label: "Update" },
 };
@@ -77,6 +81,10 @@ export class AIAssistantChat extends Component {
             tools: [],
             showAllTools: false,
             context: { company: false, user: false, database: false },
+            pending: [],
+            confirming: false,
+            // set when opened from a record through the top bar button
+            record: this.props.action?.params?.record || null,
             prompts: [],
             newPromptName: "",
             newPromptText: "",
@@ -187,7 +195,10 @@ export class AIAssistantChat extends Component {
             return { title: curated[0], text: curated[1] };
         }
         const label = tool.model_label || tool.model;
-        const verbs = { search: "Look up", create: "Create a new", update: "Update a" };
+        const verbs = {
+            search: "Look up", aggregate: "Totals for", create: "Create a new", update: "Update a",
+            delete: "Delete a", action: "Run an action on", activity: "Schedule an activity on",
+        };
         const title = `${verbs[tool.operation] || "Use"} ${label}`;
         return { title, text: tool.operation === "search" ? title : `${title} ` };
     }
@@ -269,6 +280,7 @@ export class AIAssistantChat extends Component {
         }
         this.state.chatMenuId = false;
         this.state.messages = [];
+        this.state.pending = [];
         this.state.conversationId = false;
         this.setView("chat");
     }
@@ -309,6 +321,7 @@ export class AIAssistantChat extends Component {
             if (this.state.conversationId === conversationId) {
                 this.state.conversationId = false;
                 this.state.messages = [];
+                this.state.pending = [];
             }
             this.state.chatMenuId = false;
         } catch (error) {
@@ -324,7 +337,9 @@ export class AIAssistantChat extends Component {
                 role: m.role,
                 content: m.content,
                 time: this.formatTime(m.create_date),
+                records: m.records,
             }));
+            this.state.pending = chat.pending || [];
             if (chat.provider_id && this.state.providers.some((p) => p.id === chat.provider_id)) {
                 this.state.providerId = chat.provider_id;
                 await this.orm.call("ai.assistant", "set_chat_provider", [chat.provider_id]);
@@ -429,14 +444,15 @@ export class AIAssistantChat extends Component {
                 5,
                 this.state.thinking,
                 contextFlags,
+                this.state.record,
             ]);
             clearTimeout(statusTimer);
             this.state.conversationId = answer.conversation_id;
             replyMessage.timings = answer.timings || [];
-            replyMessage.content = "";
+            replyMessage.content = answer.answer;
             replyMessage.status = false;
-            replyMessage.typing = true;
-            await this.typeReply(replyMessage, answer.answer || "");
+            replyMessage.records = answer.records;
+            this.state.pending = answer.pending;
             replyMessage.time = this.timeLabel(new Date());
             this.state.conversations = await this.orm.call("ai.assistant", "list_chat_history", []);
         } catch (error) {
@@ -458,14 +474,40 @@ export class AIAssistantChat extends Component {
         }
     }
 
-    async typeReply(message, text) {
-        const words = text.match(/\S+\s*/g) || [];
-        for (const word of words) {
-            message.content += word;
-            this.scrollToBottom();
-            await new Promise((resolve) => setTimeout(resolve, 24));
+    openRecord(record) {
+        this.action.doAction({
+            type: "ir.actions.act_window",
+            res_model: record.model,
+            res_id: record.id,
+            views: [[false, "form"]],
+            target: "new",
+        });
+    }
+
+    async resolveAction(actionId, method) {
+        if (this.state.confirming || this.state.sending) {
+            return;
         }
-        message.typing = false;
+        this.state.confirming = true;
+        const conversationId = this.state.conversationId;
+        try {
+            const result = await this.orm.call("ai.assistant", method, [actionId]);
+            if (conversationId === this.state.conversationId) {
+                this.state.pending = this.state.pending.filter((p) => p.id !== actionId);
+                this.state.messages.push({
+                    role: "assistant",
+                    content: result.message,
+                    records: result.records,
+                    error: result.state === "failed",
+                    time: this.timeLabel(new Date()),
+                });
+                this.scrollToBottom();
+            }
+        } catch (error) {
+            this.notification.add(this.getErrorMessage(error), { type: "danger" });
+        } finally {
+            this.state.confirming = false;
+        }
     }
 
     scrollToBottom() {

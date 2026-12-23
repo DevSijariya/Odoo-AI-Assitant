@@ -45,3 +45,10 @@ private.
 - "Add Context" chips (company / user / database) are sent as flags; the server builds the text.
 - Saved prompts live in `ai.saved.prompt` (private per user).
 - Robot illustration: `static/src/img/kivi_bot.svg`.
+
+## Confirmation, audit and record context
+- Create, update, delete, business action and activity tools only queue the change.
+  It runs after the user presses Confirm, with that user's access rights.
+- Create/Update tools write only their Allowed Fields. Configure them on existing tools.
+- Every tool call is in Configuration > Audit Log.
+- The top bar wand button on a form opens KIVI with that record.

@@ -35,11 +35,15 @@ class OllamaAdapter(BaseLLMAdapter):
 
     def chat(self, messages, model, tools=None, temperature=None, max_tokens=None,
              thinking=None, **kwargs):
-        options = {}
+        # The assistant's system prompt and tool schemas need more than Ollama's
+        # small default window. Keep this override available for local models.
+        options = {'num_ctx': kwargs.get('num_ctx', 8192)}
         if temperature is not None:
             options['temperature'] = temperature
         if max_tokens:
-            options['num_predict'] = max_tokens
+            # Tool-call responses should be short. A large generation allowance
+            # can keep a local model busy long enough to hit Odoo's request limit.
+            options['num_predict'] = min(max_tokens, 512) if tools else max_tokens
         payload = {'model': model, 'messages': self._convert_messages(messages),
                    'stream': False, 'options': options}
         if thinking is not None:

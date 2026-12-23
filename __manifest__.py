@@ -1,6 +1,6 @@
 {
     'name': 'KIVI',
-    'version': '18.0.1.0.0',
+    'version': '18.0.1.1.0',
     'category': 'Productivity',
     'summary': 'AI assistant for Odoo with pluggable LLM providers (Claude, OpenAI, Ollama, ...)',
     'description': """
@@ -26,6 +26,7 @@ Foundation for an AI assistant that automates tasks in Odoo.
         'data/ai_tool_data.xml',
         'views/ai_provider_views.xml',
         'views/ai_tool_views.xml',
+        'views/ai_action_log_views.xml',
         'views/menus.xml',
     ],
     'assets': {
@@ -33,6 +34,8 @@ Foundation for an AI assistant that automates tasks in Odoo.
             'ai_assistant/static/src/chat/chat.js',
             'ai_assistant/static/src/chat/chat.xml',
             'ai_assistant/static/src/chat/chat.scss',
+            'ai_assistant/static/src/systray/systray.js',
+            'ai_assistant/static/src/systray/systray.xml',
         ],
     },
     'application': True,

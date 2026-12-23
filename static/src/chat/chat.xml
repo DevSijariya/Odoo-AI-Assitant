@@ -111,6 +111,12 @@
                                         <div t-att-class="'o_kivi_bubble' + (message.error ? ' is-error' : '') + (message.typing ? ' is-typing' : '') + (message.status ? ' is-status' : '')">
                                             <t t-out="formatContent(message.content)"/><span t-if="message.status" class="o_kivi_dots" aria-hidden="true"/>
                                         </div>
+                                        <div t-if="message.records and message.records.length" class="o_kivi_records">
+                                            <button t-foreach="message.records" t-as="record" t-key="record.model + record.id"
+                                                    class="o_kivi_chip_button" t-on-click="() => this.openRecord(record)">
+                                                <i class="fa fa-external-link"/> <t t-esc="record.name"/>
+                                            </button>
+                                        </div>
                                         <time t-if="message.time" class="o_kivi_time" t-esc="message.time"/>
                                         <details t-if="message.timings and message.timings.length" class="o_kivi_details">
                                             <summary>Response details</summary>
@@ -122,6 +128,20 @@
                                     </div>
                                 </div>
                             </t>
+
+                            <div t-foreach="state.pending" t-as="item" t-key="item.id"
+                                 t-att-class="'o_kivi_confirm' + (item.operation === 'delete' ? ' is-danger' : '')">
+                                <div class="o_kivi_confirm_text" t-esc="item.preview"/>
+                                <div class="o_kivi_confirm_buttons">
+                                    <button t-att-class="'btn btn-sm ' + (item.operation === 'delete' ? 'btn-danger' : 'btn-primary')"
+                                            t-att-disabled="state.confirming or state.sending"
+                                            t-on-click="() => this.resolveAction(item.id, 'confirm_action')">
+                                        <t t-esc="item.operation === 'delete' ? 'Delete' : 'Confirm'"/>
+                                    </button>
+                                    <button class="btn btn-sm btn-secondary" t-att-disabled="state.confirming or state.sending"
+                                            t-on-click="() => this.resolveAction(item.id, 'cancel_action')">Cancel</button>
+                                </div>
+                            </div>
                         </div>
 
                         <footer class="o_kivi_composer">
@@ -156,6 +176,10 @@
                                 </button>
                             </div>
                             <div class="o_kivi_context">
+                                <button t-if="state.record" class="o_kivi_chip_button is-on" title="Remove this record"
+                                        t-on-click="() => this.state.record = null">
+                                    <i class="fa fa-file-o"/> <t t-esc="state.record.name"/> <i class="fa fa-times"/>
+                                </button>
                                 <span class="o_kivi_context_label"><i class="fa fa-plus"/> Add Context:</span>
                                 <button t-foreach="contextChips" t-as="chip" t-key="chip.key"
                                         t-att-class="'o_kivi_chip_button' + (state.context[chip.key] ? ' is-on' : '')"

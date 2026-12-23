@@ -23,7 +23,9 @@
                         <group>
                             <field name="name"/>
                             <field name="operation"/>
-                            <field name="model_id"/>
+                            <field name="model_id" options="{'no_create': True}"/>
+                            <field name="method_name" invisible="operation != 'action'"
+                                   required="operation == 'action'"/>
                         </group>
                         <group>
                             <field name="default_limit"/>
@@ -35,7 +37,7 @@
                     </group>
                     <group string="Allowed Fields">
                         <field name="field_ids" nolabel="1" widget="many2many_tags"
-                               options="{'no_create': True}" invisible="operation != 'search'"/>
+                               options="{'no_create': True}" invisible="operation not in ('search', 'aggregate', 'create', 'update')"/>
                     </group>
                 </sheet>
             </form>

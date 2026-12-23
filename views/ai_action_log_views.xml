@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ai_action_log_list" model="ir.ui.view">
+        <field name="name">ai.action.log.list</field>
+        <field name="model">ai.action.log</field>
+        <field name="arch" type="xml">
+            <list create="false" edit="false" delete="false">
+                <field name="create_date"/>
+                <field name="user_id"/>
+                <field name="tool_name"/>
+                <field name="operation"/>
+                <field name="res_model"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'"
+                       decoration-warning="state == 'pending'" decoration-danger="state == 'failed'"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_ai_action_log_form" model="ir.ui.view">
+        <field name="name">ai.action.log.form</field>
+        <field name="model">ai.action.log</field>
+        <field name="arch" type="xml">
+            <form create="false" edit="false" delete="false">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="user_id"/>
+                            <field name="create_date"/>
+                            <field name="state"/>
+                        </group>
+                        <group>
+                            <field name="tool_name"/>
+                            <field name="operation"/>
+                            <field name="res_model"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="prompt"/>
+                        <field name="preview"/>
+                        <field name="arguments"/>
+                        <field name="result"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_ai_action_log" model="ir.actions.act_window">
+        <field name="name">Audit Log</field>
+        <field name="res_model">ai.action.log</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

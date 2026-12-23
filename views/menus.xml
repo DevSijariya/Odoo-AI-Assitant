@@ -15,4 +15,6 @@
               action="action_ai_provider" sequence="10"/>
     <menuitem id="menu_ai_tools" name="AI Tools" parent="menu_ai_config"
               action="action_ai_tool" sequence="20"/>
+    <menuitem id="menu_ai_logs" name="Audit Log" parent="menu_ai_config"
+              action="action_ai_action_log" sequence="30"/>
 </odoo>

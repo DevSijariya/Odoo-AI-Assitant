@@ -24,3 +24,6 @@ class AIChatMessage(models.Model):
         'ai.chat.conversation', required=True, index=True, ondelete='cascade')
     role = fields.Selection([('user', 'User'), ('assistant', 'Assistant')], required=True)
     content = fields.Text(required=True)
+    records = fields.Json(help='Records touched by the tools, used for links and follow-ups.')
+    prompt_tokens = fields.Integer()
+    completion_tokens = fields.Integer()
